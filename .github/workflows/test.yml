@@ -1,0 +1,66 @@
+name: test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  mock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start mock API
+        run: |
+          python3 -c '
+          import http.server
+          class H(http.server.BaseHTTPRequestHandler):
+              def do_POST(self):
+                  body = self.rfile.read(int(self.headers["Content-Length"]))
+                  open("/tmp/last.json", "wb").write(body)
+                  open("/tmp/last.auth", "w").write(self.headers.get("Authorization", ""))
+                  self.send_response(202); self.send_header("Content-Type", "application/json"); self.end_headers()
+                  self.wfile.write(b"{\"id\": 4242, \"status\": \"queued\"}")
+          http.server.HTTPServer(("127.0.0.1", 8787), H).serve_forever()' &
+          sleep 1
+      - name: Tricky text
+        id: tricky
+        uses: ./
+        with:
+          key: pn_test_key
+          status: failure
+          title: 'Title with "quotes"'
+          env: staging
+          text: |
+            He said "hi" \ back\slash
+            line two — ünï 🚀 $(whoami) `id`
+          api-url: http://127.0.0.1:8787/v2/notify
+      - name: Validate JSON
+        run: |
+          jq -e . /tmp/last.json
+          jq -e '.level == "error" and .env == "staging" and .title == "Title with \"quotes\"" and (.text | contains("🚀") and contains("\n") and contains("$(whoami)")) and .source == "pushnotice-action" and (.link.url | test("/actions/runs/")) and .link.label == "Open run"' /tmp/last.json
+          test "$(cat /tmp/last.auth)" = "Bearer pn_test_key"
+          test "${{ steps.tricky.outputs.id }}" = "4242"
+      - name: Default text and status mapping
+        uses: ./
+        with:
+          key: pn_test_key
+          status: success
+          api-url: http://127.0.0.1:8787/v2/notify
+      - name: Validate default text
+        run: |
+          jq -e '.level == "success" and (.text | test("^test on .+@.+: success$"))' /tmp/last.json
+      - name: Outage does not fail the job
+        uses: ./
+        with:
+          key: pn_test_key
+          api-url: http://127.0.0.1:9/v2/notify
+      - name: Outage fails when asked
+        id: strict
+        continue-on-error: true
+        uses: ./
+        with:
+          key: pn_test_key
+          api-url: http://127.0.0.1:9/v2/notify
+          fail-on-error: 'true'
+      - name: Strict mode failed as expected
+        run: |
+          test "${{ steps.strict.outcome }}" = "failure"
