@@ -45,7 +45,9 @@ jobs:
           key: pn_test_key
           status: success
           api-url: http://127.0.0.1:8787/v2/notify
-      - run: jq -e '.level == "success" and (.text | test("^test on .+@.+: success$"))' /tmp/last.json
+      - name: Validate default text
+        run: |
+          jq -e '.level == "success" and (.text | test("^test on .+@.+: success$"))' /tmp/last.json
       - name: Outage does not fail the job
         uses: ./
         with:
@@ -59,4 +61,6 @@ jobs:
           key: pn_test_key
           api-url: http://127.0.0.1:9/v2/notify
           fail-on-error: 'true'
-      - run: test "${{ steps.strict.outcome }}" = "failure"
+      - name: Strict mode failed as expected
+        run: |
+          test "${{ steps.strict.outcome }}" = "failure"
