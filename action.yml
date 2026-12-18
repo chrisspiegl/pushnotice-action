@@ -6,7 +6,7 @@ branding:
   color: blue
 inputs:
   key:
-    description: PushNotice v2 key (create one in the bot with /newkey). Store it as a secret.
+    description: PushNotice v2 key (create one in the bot with /key_new). Store it as a secret.
     required: true
   text:
     description: 'Message text. Default: "<workflow> on <repo>@<ref>: <status>".'

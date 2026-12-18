@@ -2,7 +2,7 @@
 
 Post CI and deploy notifications to [PushNotice.chat](https://pushnotice.chat) (private Telegram notifications) from GitHub Actions.
 
-Create a key in the PushNotice bot with `/newkey <name>` and save it as the repository secret `PUSHNOTICE_KEY`.
+Create a key in the PushNotice bot with `/key_new <name>` and save it as the repository secret `PUSHNOTICE_KEY`.
 
 ## Usage
 
