@@ -44,9 +44,25 @@ The message defaults to `<workflow> on <repo>@<ref>: <status>` and carries an **
 | `type` | | **Internal beta.** Event type for routing, e.g. `deploy.finished` |
 | `to` | | **Internal beta.** Destination handle, or up to 5 comma-separated handles (`chris,ops`). Project keys only |
 | `link` | run URL | URL for the "Open run" button, `none` for no button |
+| `links` | | Extra URL buttons, one per line as `Label=https://url`. See below |
 | `silent` | PushNotice default | `true` / `false` |
 | `api-url` | `https://api.pushnotice.chat/v2/notify` | Endpoint |
 | `fail-on-error` | `false` | Fail the step when sending fails. By default a PushNotice outage only logs a warning and never fails your deploy |
+
+### Extra link buttons
+
+`links` adds URL buttons next to "Open run", one per line as `Label=https://url`. The label is optional (a plain URL gets the host as its label).
+
+```yaml
+- uses: chrisspiegl/pushnotice-action@v1
+  with:
+    key: ${{ secrets.PUSHNOTICE_KEY }}
+    status: ${{ job.status }}
+    links: |
+      Open site=https://staging-admin.niyama.academy
+```
+
+The buttons follow "Open run" in one row (with `link: none` only your buttons are sent). A notification has at most 3 buttons in total, so with the run button you can add 2; extra lines are dropped with a warning. Lines that are not an http(s) URL, have an empty URL or a label over 64 characters log a warning and are skipped: they never fail the step, not even with `fail-on-error: true`. Only the first `=` separates label and URL when the URL part starts with `http://` or `https://`, so query strings like `https://x.example/?a=b` work as they are. Empty `links` changes nothing.
 
 ### Send to a topic
 
