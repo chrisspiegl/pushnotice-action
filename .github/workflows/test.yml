@@ -48,6 +48,24 @@ jobs:
       - name: Validate default text
         run: |
           jq -e '.level == "success" and (.text | test("^test on .+@.+: success$"))' /tmp/last.json
+      - name: Routing inputs type and to
+        uses: ./
+        with:
+          key: pn_test_key
+          type: Deploy.Finished
+          to: ' chris , ops '
+          api-url: http://127.0.0.1:8787/v2/notify
+      - name: Validate routing body
+        run: |
+          jq -e '.type == "Deploy.Finished" and .to == ["chris","ops"]' /tmp/last.json
+      - name: Without routing inputs the body has no type or to
+        uses: ./
+        with:
+          key: pn_test_key
+          api-url: http://127.0.0.1:8787/v2/notify
+      - name: Validate unchanged body
+        run: |
+          jq -e 'has("type") == false and has("to") == false' /tmp/last.json
       - name: Outage does not fail the job
         uses: ./
         with:
