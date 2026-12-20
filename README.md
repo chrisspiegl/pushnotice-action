@@ -40,16 +40,46 @@ The message defaults to `<workflow> on <repo>@<ref>: <status>` and carries an **
 | `title` | | Title line |
 | `source` | repository name | Source label |
 | `env` | | Environment label |
+| `topic` | | Telegram forum topic id (positive integer) to post into. Get it with `/getchatid` inside the topic. Not for project keys, see below |
+| `type` | | **Internal beta.** Event type for routing, e.g. `deploy.finished` |
+| `to` | | **Internal beta.** Destination handle, or up to 5 comma-separated handles (`chris,ops`). Project keys only |
 | `link` | run URL | URL for the "Open run" button, `none` for no button |
 | `silent` | PushNotice default | `true` / `false` |
 | `api-url` | `https://api.pushnotice.chat/v2/notify` | Endpoint |
 | `fail-on-error` | `false` | Fail the step when sending fails. By default a PushNotice outage only logs a warning and never fails your deploy |
 
+### Send to a topic
+
+To post into a topic of a group with a classic key, pass the topic id (send `/getchatid` inside the topic to get it):
+
+```yaml
+- uses: chrisspiegl/pushnotice-action@v1
+  with:
+    key: ${{ secrets.PUSHNOTICE_KEY }}
+    status: ${{ job.status }}
+    topic: 1234
+```
+
+It is sent as the number `topic` in the notify body, only when set, and must be a positive integer. An invalid value only logs a warning and the notification is sent without a topic, so a typo never turns a good run red. A key bound to a topic answers `403 topic_not_allowed` for a different topic. With routing (internal beta) project keys, `topic` is rejected with `400 use_to`: use `to` instead, a destination can itself be a topic.
+
+### Routing inputs (internal beta)
+
+`type` and `to` are for server-side routing with a project key and are only available to beta users; they may change. They are sent as `type` and `to` in the v2 notify body only when set, so existing workflows behave exactly as before. `to` is a wish, not an order: handles that are unknown or not allowed for the key are dropped by the server, and force-override routes win over it. Project keys reject the old `chat`/`topic` fields, so name destinations with `to` or let the routes decide.
+
+```yaml
+- uses: chrisspiegl/pushnotice-action@v1
+  with:
+    key: ${{ secrets.PUSHNOTICE_KEY }}   # project key
+    status: ${{ job.status }}
+    type: deploy.finished
+    to: chris,ops
+```
+
 ## Outputs
 
 | Output | Description |
 |---|---|
-| `id` | Notification id (empty if sending failed) |
+| `id` | Id returned by PushNotice, an opaque string such as `ev_…` (empty if sending failed) |
 
 ## Without the action
 

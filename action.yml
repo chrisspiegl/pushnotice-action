@@ -32,6 +32,18 @@ inputs:
     description: Environment label, e.g. production.
     required: false
     default: ''
+  topic:
+    description: 'Telegram forum topic id (positive integer) to post into, for classic keys sent to a group. Get it by sending /getchatid inside the topic. Empty sends nothing. Not for routing project keys (internal beta): use "to" there.'
+    required: false
+    default: ''
+  type:
+    description: 'Internal beta (routing). Event type for server-side routing, e.g. deploy.finished. Lowercase, max 64 of [a-z0-9._:-]. Empty sends nothing.'
+    required: false
+    default: ''
+  to:
+    description: 'Internal beta (routing). Destination handle, or up to 5 comma-separated handles (project keys only). A wish: unknown or not-allowed handles are dropped by the server. Empty sends nothing.'
+    required: false
+    default: ''
   link:
     description: 'URL for an "Open run" button. Default is the workflow run URL; use "none" for no button.'
     required: false
@@ -66,6 +78,9 @@ runs:
         PN_TITLE: ${{ inputs.title }}
         PN_SOURCE: ${{ inputs.source }}
         PN_ENV: ${{ inputs.env }}
+        PN_TOPIC: ${{ inputs.topic }}
+        PN_TYPE: ${{ inputs.type }}
+        PN_TO: ${{ inputs.to }}
         PN_LINK: ${{ inputs.link }}
         PN_SILENT: ${{ inputs.silent }}
         PN_API_URL: ${{ inputs.api-url }}
