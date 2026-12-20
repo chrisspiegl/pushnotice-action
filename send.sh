@@ -9,8 +9,8 @@ topic="${PN_TOPIC:-}"
 topic="${topic#"${topic%%[![:space:]]*}"}"; topic="${topic%"${topic##*[![:space:]]}"}"
 if [ -n "$topic" ]; then
   if ! [[ "$topic" =~ ^[1-9][0-9]{0,15}$ ]]; then
-    echo "::error::pushnotice: topic must be a positive integer (Telegram topic id), got: ${topic:0:40}"
-    exit 1
+    echo "::warning::pushnotice: topic must be a positive integer (Telegram topic id), got: ${topic:0:40}. Sending without a topic."
+    topic=""
   fi
 fi
 export PN_TOPIC_RESOLVED="$topic"

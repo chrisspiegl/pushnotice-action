@@ -60,7 +60,7 @@ To post into a topic of a group with a classic key, pass the topic id (send `/ge
     topic: 1234
 ```
 
-It is sent as the number `topic` in the notify body, only when set, and must be a positive integer (the step fails otherwise). A key bound to a topic answers `403 topic_not_allowed` for a different topic. With routing (internal beta) project keys, `topic` is rejected with `400 use_to`: use `to` instead, a destination can itself be a topic.
+It is sent as the number `topic` in the notify body, only when set, and must be a positive integer. An invalid value only logs a warning and the notification is sent without a topic, so a typo never turns a good run red. A key bound to a topic answers `403 topic_not_allowed` for a different topic. With routing (internal beta) project keys, `topic` is rejected with `400 use_to`: use `to` instead, a destination can itself be a topic.
 
 ### Routing inputs (internal beta)
 
