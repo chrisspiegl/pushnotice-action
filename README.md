@@ -33,7 +33,7 @@ The message defaults to `<workflow> on <repo>@<ref>: <status>` and carries an **
 
 | Input | Default | Description |
 |---|---|---|
-| `key` | required | PushNotice v2 key |
+| `key` | required | PushNotice v2 key (`pn_live_…`) |
 | `text` | `<workflow> on <repo>@<ref>: <status>` | Message text (markdown) |
 | `status` | | `start`, `success`, `failure`, `cancelled` → level `info`, `success`, `error`, `warn` |
 | `level` | from status, else `info` | Overrides the level (`debug`, `info`, `success`, `warn`, `error`, `critical`) |
@@ -95,7 +95,7 @@ It is sent as the number `topic` in the notify body, only when set, and must be 
 
 | Output | Description |
 |---|---|
-| `id` | Id returned by PushNotice, an opaque string such as `ev_…` (empty if sending failed) |
+| `id` | Id returned by PushNotice, an opaque string such as `evt_…` (project keys) or `dlv_…` (empty if sending failed) |
 
 ## Without the action
 
