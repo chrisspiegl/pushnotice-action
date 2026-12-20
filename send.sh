@@ -5,6 +5,16 @@ set -u
 
 [ -n "${PN_KEY:-}" ] && echo "::add-mask::$PN_KEY"
 
+topic="${PN_TOPIC:-}"
+topic="${topic#"${topic%%[![:space:]]*}"}"; topic="${topic%"${topic##*[![:space:]]}"}"
+if [ -n "$topic" ]; then
+  if ! [[ "$topic" =~ ^[1-9][0-9]{0,15}$ ]]; then
+    echo "::error::pushnotice: topic must be a positive integer (Telegram topic id), got: ${topic:0:40}"
+    exit 1
+  fi
+fi
+export PN_TOPIC_RESOLVED="$topic"
+
 status="${PN_STATUS:-}"
 level="${PN_LEVEL:-}"
 if [ -z "$level" ]; then
@@ -30,6 +40,7 @@ if command -v jq >/dev/null 2>&1; then
     + (if (env.PN_SOURCE_RESOLVED // "") != "" then {source: env.PN_SOURCE_RESOLVED} else {} end)
     + (if (env.PN_TITLE // "") != "" then {title: env.PN_TITLE} else {} end)
     + (if (env.PN_ENV // "") != "" then {env: env.PN_ENV} else {} end)
+    + (if (env.PN_TOPIC_RESOLVED // "") != "" then {topic: (env.PN_TOPIC_RESOLVED | tonumber)} else {} end)
     + (if (env.PN_TYPE // "") != "" then {type: env.PN_TYPE} else {} end)
     + ((env.PN_TO // "" | [split(",")[] | gsub("^\\s+|\\s+$"; "") | select(. != "")]) as $to
        | if ($to | length) == 1 then {to: $to[0]} elif ($to | length) > 1 then {to: $to} else {} end)
@@ -42,6 +53,7 @@ e = os.environ.get
 d = {"text": e("PN_TEXT_RESOLVED"), "level": e("PN_LEVEL_RESOLVED")}
 for k, v in (("source", "PN_SOURCE_RESOLVED"), ("title", "PN_TITLE"), ("env", "PN_ENV"), ("type", "PN_TYPE")):
     if e(v): d[k] = e(v)
+if e("PN_TOPIC_RESOLVED"): d["topic"] = int(e("PN_TOPIC_RESOLVED"))
 to = [h.strip() for h in (e("PN_TO") or "").split(",") if h.strip()]
 if len(to) == 1: d["to"] = to[0]
 elif to: d["to"] = to

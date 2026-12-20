@@ -65,7 +65,28 @@ jobs:
           api-url: http://127.0.0.1:8787/v2/notify
       - name: Validate unchanged body
         run: |
-          jq -e 'has("type") == false and has("to") == false' /tmp/last.json
+          jq -e 'has("type") == false and has("to") == false and has("topic") == false' /tmp/last.json
+      - name: Topic input
+        uses: ./
+        with:
+          key: pn_test_key
+          topic: ' 1234 '
+          api-url: http://127.0.0.1:8787/v2/notify
+      - name: Validate topic body
+        run: |
+          jq -e '.topic == 1234 and (.topic | type) == "number"' /tmp/last.json
+      - name: Invalid topic fails clearly
+        id: badtopic
+        continue-on-error: true
+        uses: ./
+        with:
+          key: pn_test_key
+          topic: '12; echo pwned'
+          api-url: http://127.0.0.1:8787/v2/notify
+      - name: Invalid topic failed and sent nothing new
+        run: |
+          test "${{ steps.badtopic.outcome }}" = "failure"
+          jq -e '.topic == 1234' /tmp/last.json
       - name: Outage does not fail the job
         uses: ./
         with:
