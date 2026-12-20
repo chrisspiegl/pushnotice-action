@@ -33,11 +33,11 @@ inputs:
     required: false
     default: ''
   type:
-    description: 'Internal beta (routing). Event type for server-side routing, e.g. deploy.finished. Lowercase, max 64 of [a-z0-9._:-]. Empty sends nothing.'
+    description: 'Event type for server-side routing, e.g. deploy.finished. Lowercase, max 64 of [a-z0-9._:-]. Empty sends nothing.'
     required: false
     default: ''
   to:
-    description: 'Internal beta (routing). Destination handle, or up to 5 comma-separated handles (project keys only). A wish: unknown or not-allowed handles are dropped by the server. Empty sends nothing.'
+    description: 'Destination handle, or up to 5 comma-separated handles. A wish: unknown or not-allowed handles are dropped by the server. Empty sends nothing.'
     required: false
     default: ''
   link:
