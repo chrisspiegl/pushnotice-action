@@ -32,6 +32,51 @@ source_name="${PN_SOURCE:-}"
 link="${PN_LINK:-}"
 [ "$link" = none ] && link=""
 
+# Extra URL buttons from `links` (one per line: "Label=https://url" or just "https://url").
+# Invalid lines only warn and are skipped; this never fails the step. At most 3 buttons in total
+# (the run button counts). Items are passed on as lines "label<US>url" (US = \x1f), values only via env.
+pn_trunc() { local t="${1//$'\r'/}"; t="${t//%/%25}"; printf '%s' "${t:0:60}"; }
+pn_trim() { local t="$1"; t="${t#"${t%%[![:space:]]*}"}"; t="${t%"${t##*[![:space:]]}"}"; printf '%s' "$t"; }
+pn_re_url='^[hH][tT][tT][pP][sS]?://[^[:space:]]+$'
+us=$'\x1f'
+link_items=()
+if [ -n "${PN_LINKS:-}" ]; then
+  while IFS= read -r raw || [ -n "$raw" ]; do
+    line=$(pn_trim "${raw//$'\r'/}")
+    [ -z "$line" ] && continue
+    label=""; url="$line"
+    if ! [[ "$line" =~ ^[hH][tT][tT][pP][sS]?:// ]] && [[ "$line" == *=* ]]; then
+      rest=$(pn_trim "${line#*=}")
+      if [[ "$rest" =~ ^[hH][tT][tT][pP][sS]?:// ]]; then
+        label=$(pn_trim "${line%%=*}"); url="$rest"
+      fi
+    fi
+    if ! [[ "$url" =~ $pn_re_url ]] || [ "${#url}" -gt 2048 ]; then
+      echo "::warning::pushnotice: links: skipped (need Label=https://url or an http(s) URL): $(pn_trunc "$line")"
+      continue
+    fi
+    if [ "$(printf '%s' "$label" | LC_ALL=C.UTF-8 wc -m)" -gt 64 ]; then
+      echo "::warning::pushnotice: links: skipped (label longer than 64 characters): $(pn_trunc "$label")"
+      continue
+    fi
+    link_items+=("${label}${us}${url}")
+  done <<< "${PN_LINKS}"
+fi
+if [ "${#link_items[@]}" -gt 0 ]; then
+  room=3; [ -n "$link" ] && room=2
+  if [ "${#link_items[@]}" -gt "$room" ]; then
+    dropped=""
+    for ((i = room; i < ${#link_items[@]}; i++)); do
+      d="${link_items[$i]#*"$us"}"; dropped="${dropped:+$dropped, }$(pn_trunc "$d")"
+    done
+    echo "::warning::pushnotice: at most 3 buttons are allowed (the run button counts), dropped: $dropped"
+    link_items=("${link_items[@]:0:$room}")
+  fi
+fi
+PN_LINK_ITEMS=""
+for it in "${link_items[@]+"${link_items[@]}"}"; do PN_LINK_ITEMS="${PN_LINK_ITEMS:+$PN_LINK_ITEMS$'\n'}$it"; done
+export PN_LINK_ITEMS
+
 # Body is built from env vars by jq (or python3 as fallback), so quotes/newlines/unicode are escaped correctly.
 export PN_LEVEL_RESOLVED="$level" PN_TEXT_RESOLVED="$text" PN_SOURCE_RESOLVED="$source_name" PN_LINK_RESOLVED="$link"
 if command -v jq >/dev/null 2>&1; then
@@ -44,7 +89,12 @@ if command -v jq >/dev/null 2>&1; then
     + (if (env.PN_TYPE // "") != "" then {type: env.PN_TYPE} else {} end)
     + ((env.PN_TO // "" | [split(",")[] | gsub("^\\s+|\\s+$"; "") | select(. != "")]) as $to
        | if ($to | length) == 1 then {to: $to[0]} elif ($to | length) > 1 then {to: $to} else {} end)
-    + (if (env.PN_LINK_RESOLVED // "") != "" then {link: {url: env.PN_LINK_RESOLVED, label: "Open run"}} else {} end)
+    + ((env.PN_LINK_ITEMS // "") as $items
+       | if $items != "" then
+           {link: ((if (env.PN_LINK_RESOLVED // "") != "" then [{url: env.PN_LINK_RESOLVED, label: "Open run"}] else [] end)
+             + [$items | split("\n")[] | split("\u001f") | {url: .[1]} + (if .[0] != "" then {label: .[0]} else {} end)])}
+         elif (env.PN_LINK_RESOLVED // "") != "" then {link: {url: env.PN_LINK_RESOLVED, label: "Open run"}}
+         else {} end)
     + (if env.PN_SILENT == "true" then {silent: true} elif env.PN_SILENT == "false" then {silent: false} else {} end)')
 else
   body=$(python3 - <<'PY'
@@ -57,7 +107,14 @@ if e("PN_TOPIC_RESOLVED"): d["topic"] = int(e("PN_TOPIC_RESOLVED"))
 to = [h.strip() for h in (e("PN_TO") or "").split(",") if h.strip()]
 if len(to) == 1: d["to"] = to[0]
 elif to: d["to"] = to
-if e("PN_LINK_RESOLVED"): d["link"] = {"url": e("PN_LINK_RESOLVED"), "label": "Open run"}
+items = []
+for ln in (e("PN_LINK_ITEMS") or "").split("\n"):
+    if not ln: continue
+    lab, url = ln.split("\x1f", 1)
+    items.append({"url": url, "label": lab} if lab else {"url": url})
+if items:
+    d["link"] = ([{"url": e("PN_LINK_RESOLVED"), "label": "Open run"}] if e("PN_LINK_RESOLVED") else []) + items
+elif e("PN_LINK_RESOLVED"): d["link"] = {"url": e("PN_LINK_RESOLVED"), "label": "Open run"}
 if e("PN_SILENT") in ("true", "false"): d["silent"] = e("PN_SILENT") == "true"
 print(json.dumps(d))
 PY

@@ -86,6 +86,74 @@ jobs:
         run: |
           test "${{ steps.badtopic.outcome }}" = "success"
           jq -e 'has("topic") | not' /tmp/last.json
+      - name: Without links the link stays a single object
+        uses: ./
+        with:
+          key: pn_test_key
+          api-url: http://127.0.0.1:8787/v2/notify
+      - name: Validate single link unchanged
+        run: |
+          jq -e '.link | type == "object" and .label == "Open run" and (.url | test("/actions/runs/"))' /tmp/last.json
+      - name: Links input with the run button
+        uses: ./
+        with:
+          key: pn_test_key
+          links: |
+            Open site=https://staging-admin.niyama.academy
+            https://niyama.academy/?a=b
+          api-url: http://127.0.0.1:8787/v2/notify
+      - name: Validate links body
+        run: |
+          jq -e '(.link | type) == "array" and (.link | length) == 3 and .link[0].label == "Open run" and (.link[0].url | test("/actions/runs/")) and .link[1] == {url: "https://staging-admin.niyama.academy", label: "Open site"} and .link[2] == {url: "https://niyama.academy/?a=b"}' /tmp/last.json
+      - name: Links with link none
+        uses: ./
+        with:
+          key: pn_test_key
+          link: none
+          links: 'Open site=https://niyama.academy'
+          api-url: http://127.0.0.1:8787/v2/notify
+      - name: Validate only the links are sent
+        run: |
+          jq -e '.link == [{url: "https://niyama.academy", label: "Open site"}]' /tmp/last.json
+      - name: Four buttons keep three and warn
+        id: fourlinks
+        uses: ./
+        with:
+          key: pn_test_key
+          links: |
+            A=https://a.example
+            B=https://b.example
+            C=https://c.example
+          api-url: http://127.0.0.1:8787/v2/notify
+      - name: Validate three kept
+        run: |
+          test "${{ steps.fourlinks.outcome }}" = "success"
+          jq -e '(.link | length) == 3 and .link[0].label == "Open run" and .link[1].label == "A" and .link[2].label == "B"' /tmp/last.json
+      - name: Bad links lines are skipped and never fail, even with fail-on-error
+        id: badlinks
+        uses: ./
+        with:
+          key: pn_test_key
+          fail-on-error: 'true'
+          links: |
+            not a url
+            Bad=ftp://x.example
+            Empty=
+            Good=https://ok.example
+          api-url: http://127.0.0.1:8787/v2/notify
+      - name: Validate bad lines skipped
+        run: |
+          test "${{ steps.badlinks.outcome }}" = "success"
+          jq -e '(.link | length) == 2 and .link[1] == {url: "https://ok.example", label: "Good"}' /tmp/last.json
+      - name: Links also work without jq (python3 fallback)
+        run: |
+          mkdir -p /tmp/nojq
+          for b in bash python3 sed wc cat env date mktemp head curl; do ln -sf "$(command -v $b)" /tmp/nojq/$b; done
+          PATH=/tmp/nojq PN_DRY_RUN=1 PN_KEY=k PN_REPO=o/r PN_LINK=https://x.example/run \
+            PN_LINKS=$'Open site=https://a.example\nDocs=https://b.example/?q=1' \
+            /tmp/nojq/bash ./send.sh > /tmp/nojq.raw
+          grep -v '^::' /tmp/nojq.raw > /tmp/nojq.json
+          jq -e '.link == [{url: "https://x.example/run", label: "Open run"}, {url: "https://a.example", label: "Open site"}, {url: "https://b.example/?q=1", label: "Docs"}]' /tmp/nojq.json
       - name: Outage does not fail the job
         uses: ./
         with:
