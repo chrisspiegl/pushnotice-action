@@ -40,9 +40,8 @@ The message defaults to `<workflow> on <repo>@<ref>: <status>` and carries an **
 | `title` | | Title line |
 | `source` | repository name | Source label |
 | `env` | | Environment label |
-| `topic` | | Telegram forum topic id (positive integer) to post into. Get it with `/getchatid` inside the topic. Not for project keys, see below |
-| `type` | | **Internal beta.** Event type for routing, e.g. `deploy.finished` |
-| `to` | | **Internal beta.** Destination handle, or up to 5 comma-separated handles (`chris,ops`). Project keys only |
+| `type` | | Event type for routing, e.g. `deploy.finished` |
+| `to` | | Destination handle, or up to 5 comma-separated handles (`chris,ops`) |
 | `link` | run URL | URL for the "Open run" button, `none` for no button |
 | `links` | | Extra URL buttons, one per line as `Label=https://url`. See below |
 | `silent` | PushNotice default | `true` / `false` |
@@ -64,23 +63,9 @@ The message defaults to `<workflow> on <repo>@<ref>: <status>` and carries an **
 
 The buttons follow "Open run" in one row (with `link: none` only your buttons are sent). A notification has at most 3 buttons in total, so with the run button you can add 2; extra lines are dropped with a warning. Lines that are not an http(s) URL, have an empty URL or a label over 64 characters log a warning and are skipped: they never fail the step, not even with `fail-on-error: true`. Only the first `=` separates label and URL when the URL part starts with `http://` or `https://`, so query strings like `https://x.example/?a=b` work as they are. Empty `links` changes nothing.
 
-### Send to a topic
+### Routing inputs
 
-To post into a topic of a group with a classic key, pass the topic id (send `/getchatid` inside the topic to get it):
-
-```yaml
-- uses: chrisspiegl/pushnotice-action@v1
-  with:
-    key: ${{ secrets.PUSHNOTICE_KEY }}
-    status: ${{ job.status }}
-    topic: 1234
-```
-
-It is sent as the number `topic` in the notify body, only when set, and must be a positive integer. An invalid value only logs a warning and the notification is sent without a topic, so a typo never turns a good run red. A key bound to a topic answers `403 topic_not_allowed` for a different topic. With routing (internal beta) project keys, `topic` is rejected with `400 use_to`: use `to` instead, a destination can itself be a topic.
-
-### Routing inputs (internal beta)
-
-`type` and `to` are for server-side routing with a project key and are only available to beta users; they may change. They are sent as `type` and `to` in the v2 notify body only when set, so existing workflows behave exactly as before. `to` is a wish, not an order: handles that are unknown or not allowed for the key are dropped by the server, and force-override routes win over it. Project keys reject the old `chat`/`topic` fields, so name destinations with `to` or let the routes decide.
+`type` and `to` are for server-side routing. They are sent as `type` and `to` in the v2 notify body only when set, so existing workflows behave exactly as before. `to` is a wish, not an order: handles that are unknown or not allowed for the key are dropped by the server, and force-override routes win over it. Every v2 key is a project key: name destinations with `to` or let the project's routing decide.
 
 ```yaml
 - uses: chrisspiegl/pushnotice-action@v1
@@ -95,7 +80,7 @@ It is sent as the number `topic` in the notify body, only when set, and must be 
 
 | Output | Description |
 |---|---|
-| `id` | Id returned by PushNotice, an opaque string such as `evt_…` (project keys) or `dlv_…` (empty if sending failed) |
+| `id` | Id returned by PushNotice, an opaque string such as `evt_…` (empty if sending failed) |
 
 ## Without the action
 
@@ -116,3 +101,7 @@ It is sent as the number `topic` in the notify body, only when set, and must be 
 ## License
 
 MIT
+
+## Changes
+
+The `topic` input was removed. Use `to` with a destination name instead (for example `to: ops`).
