@@ -44,6 +44,8 @@ The message defaults to `<workflow> on <repo>@<ref>: <status>` and carries an **
 | `to` | | Destination handle, or up to 5 comma-separated handles (`chris,ops`) |
 | `link` | run URL | URL for the "Open run" button, `none` for no button |
 | `links` | | Extra URL buttons, one per line as `Label=https://url`. See below |
+| `rich` | | `true`, `false` or `auto`. Telegram rich message: headings, tables, lists, `<details>`, code blocks. Empty uses the server default (`auto`: rich only over 4096 characters or with images) |
+| `images` | | Image URLs, one per line (https only, at most 10). Links only: Telegram fetches them. Invalid lines are skipped with a warning |
 | `silent` | PushNotice default | `true` / `false` |
 | `api-url` | `https://api.pushnotice.chat/v2/notify` | Endpoint |
 | `fail-on-error` | `false` | Fail the step when sending fails. By default a PushNotice outage only logs a warning and never fails your deploy |

@@ -67,6 +67,32 @@ PN_LINK_ITEMS=""
 for it in "${link_items[@]+"${link_items[@]}"}"; do PN_LINK_ITEMS="${PN_LINK_ITEMS:+$PN_LINK_ITEMS$'\n'}$it"; done
 export PN_LINK_ITEMS
 
+# Image URLs from `images` (one per line, https only, at most 10). Invalid lines only warn.
+image_list=()
+if [ -n "${PN_IMAGES:-}" ]; then
+  while IFS= read -r raw || [ -n "$raw" ]; do
+    line=$(pn_trim "${raw//$'\r'/}")
+    [ -z "$line" ] && continue
+    if ! [[ "$line" =~ ^[hH][tT][tT][pP][sS]://[^[:space:]]+$ ]] || [ "${#line}" -gt 2048 ]; then
+      echo "::warning::pushnotice: images: skipped (need an https URL): $(pn_trunc "$line")"
+      continue
+    fi
+    if [ "${#image_list[@]}" -ge 10 ]; then
+      echo "::warning::pushnotice: images: at most 10, dropped: $(pn_trunc "$line")"
+      continue
+    fi
+    image_list+=("$line")
+  done <<< "${PN_IMAGES}"
+fi
+PN_IMAGE_ITEMS=""
+for it in "${image_list[@]+"${image_list[@]}"}"; do PN_IMAGE_ITEMS="${PN_IMAGE_ITEMS:+$PN_IMAGE_ITEMS$'\n'}$it"; done
+export PN_IMAGE_ITEMS
+case "${PN_RICH:-}" in
+  ''|true|false|auto) ;;
+  *) echo "::warning::pushnotice: rich must be true, false or auto, ignored: $(pn_trunc "$PN_RICH")"; PN_RICH="" ;;
+esac
+export PN_RICH
+
 # Body is built from env vars by jq (or python3 as fallback), so quotes/newlines/unicode are escaped correctly.
 export PN_LEVEL_RESOLVED="$level" PN_TEXT_RESOLVED="$text" PN_SOURCE_RESOLVED="$source_name" PN_LINK_RESOLVED="$link"
 if command -v jq >/dev/null 2>&1; then
@@ -84,6 +110,8 @@ if command -v jq >/dev/null 2>&1; then
              + [$items | split("\n")[] | split("\u001f") | {url: .[1]} + (if .[0] != "" then {label: .[0]} else {} end)])}
          elif (env.PN_LINK_RESOLVED // "") != "" then {link: {url: env.PN_LINK_RESOLVED, label: "Open run"}}
          else {} end)
+    + (if env.PN_RICH == "true" then {rich: true} elif env.PN_RICH == "false" then {rich: false} elif env.PN_RICH == "auto" then {rich: "auto"} else {} end)
+    + ((env.PN_IMAGE_ITEMS // "") as $imgs | if $imgs != "" then {images: ($imgs | split("\n"))} else {} end)
     + (if env.PN_SILENT == "true" then {silent: true} elif env.PN_SILENT == "false" then {silent: false} else {} end)')
 else
   body=$(python3 - <<'PY'
@@ -103,6 +131,11 @@ for ln in (e("PN_LINK_ITEMS") or "").split("\n"):
 if items:
     d["link"] = ([{"url": e("PN_LINK_RESOLVED"), "label": "Open run"}] if e("PN_LINK_RESOLVED") else []) + items
 elif e("PN_LINK_RESOLVED"): d["link"] = {"url": e("PN_LINK_RESOLVED"), "label": "Open run"}
+rich = e("PN_RICH") or ""
+if rich in ("true", "false"): d["rich"] = rich == "true"
+elif rich == "auto": d["rich"] = "auto"
+imgs = [u for u in (e("PN_IMAGE_ITEMS") or "").split("\n") if u]
+if imgs: d["images"] = imgs
 if e("PN_SILENT") in ("true", "false"): d["silent"] = e("PN_SILENT") == "true"
 print(json.dumps(d))
 PY

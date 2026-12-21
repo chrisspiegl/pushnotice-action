@@ -134,6 +134,15 @@ jobs:
             /tmp/nojq/bash ./send.sh > /tmp/nojq.raw
           grep -v '^::' /tmp/nojq.raw > /tmp/nojq.json
           jq -e '.link == [{url: "https://x.example/run", label: "Open run"}, {url: "https://a.example", label: "Open site"}, {url: "https://b.example/?q=1", label: "Docs"}]' /tmp/nojq.json
+      - name: rich and images (jq and python3 fallback)
+        run: |
+          export PN_DRY_RUN=1 PN_KEY=k PN_REPO=o/r PN_LINK=none PN_RICH=true PN_IMAGES=$'https://e.example/a.png\nhttp://bad.example\n  https://e.example/b.png  '
+          ./send.sh | grep -v '^::' > /tmp/rich.json
+          jq -e '.rich == true and .images == ["https://e.example/a.png", "https://e.example/b.png"]' /tmp/rich.json
+          PATH=/tmp/nojq /tmp/nojq/bash ./send.sh | grep -v '^::' > /tmp/rich-py.json
+          jq -e '.rich == true and .images == ["https://e.example/a.png", "https://e.example/b.png"]' /tmp/rich-py.json
+          PN_RICH=maybe PN_IMAGES= ./send.sh | grep -v '^::' > /tmp/norich.json
+          jq -e 'has("rich") | not' /tmp/norich.json
       - name: Outage does not fail the job
         uses: ./
         with:
