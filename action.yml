@@ -48,6 +48,14 @@ inputs:
     description: 'Extra URL buttons, one per line as "Label=https://url" (label optional). Shown after "Open run"; at most 3 buttons in total, extras are dropped with a warning. Invalid lines are skipped with a warning. Empty sends nothing extra.'
     required: false
     default: ''
+  rich:
+    description: '"true", "false" or "auto". Telegram rich message (headings, tables, lists, <details>, code blocks). Empty uses the PushNotice default (auto: rich only over 4096 characters or with images).'
+    required: false
+    default: ''
+  images:
+    description: 'Image URLs, one per line (https only, at most 10). Links only: Telegram fetches them. Invalid lines are skipped with a warning. Empty sends nothing.'
+    required: false
+    default: ''
   silent:
     description: '"true" or "false". Empty uses the PushNotice default (silent for info/success).'
     required: false
@@ -82,6 +90,8 @@ runs:
         PN_TO: ${{ inputs.to }}
         PN_LINK: ${{ inputs.link }}
         PN_LINKS: ${{ inputs.links }}
+        PN_RICH: ${{ inputs.rich }}
+        PN_IMAGES: ${{ inputs.images }}
         PN_SILENT: ${{ inputs.silent }}
         PN_API_URL: ${{ inputs.api-url }}
         PN_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
